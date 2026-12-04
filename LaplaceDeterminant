@@ -1,0 +1,83 @@
+public final class LaplaceDeterminant {
+    // ---------- public API ----------
+    public static double det(double[][] m) {
+        validate(m);
+        return laplace(m);
+    }
+    // ---------- recursive core ----------
+    private static double laplace(double[][] m) {
+        int n = m.length;
+        if (n == 1) return m[0][0];
+        if (n == 2) return m[0][0] * m[1][1] - m[0][1] * m[1][0];
+        // Minor optimization: expand along the first row
+        double sum = 0.0;
+        for (int j = 0; j < n; j++) {
+            if (m[0][j] == 0.0) continue;                // ← skip zeros
+            double sign = ((j & 1) == 0) ? 1.0 : -1.0;   // (−1)^{0+j}
+            sum += sign * m[0][j] * laplace(minor(m, 0, j));
+        }
+        return sum;
+    }
+    // ---------- extract minor ----------
+    private static double[][] minor(double[][] m, int skipRow, int skipCol) {
+        int n = m.length;
+        double[][] r = new double[n - 1][n - 1];
+        int ri = 0;
+        for (int i = 0; i < n; i++) {
+            if (i == skipRow) continue;
+            int ci = 0;
+            for (int j = 0; j < n; j++) {
+                if (j == skipCol) continue;
+                r[ri][ci++] = m[i][j];
+            }
+            ri++;
+        }
+        return r;
+    }
+    // ---------- validation ----------
+    private static void validate(double[][] m) {
+        if (m == null)
+            throw new IllegalArgumentException("Matrix must not be null");
+        if (m.length == 0)
+            throw new IllegalArgumentException("Matrix must not be empty");
+        for (int i = 0; i < m.length; i++) {
+            if (m[i] == null || m[i].length != m.length)
+                throw new IllegalArgumentException(
+                        "Matrix must be square (row " + i + ")");
+        }
+    }
+    // ---------- example run ----------
+    public static void main(String[] args) {
+        double[][] m3 = {
+                { 2, 3, 1},
+                { 5, 4, 6},
+                { 7, 8, 9}
+        };
+        System.out.println(det(m3));  // -21
+        double[][] id = {
+                {2,0,0,0},
+                {0,3,0,0},
+                {0,0,4,0},
+                {0,0,0,5}
+        };
+        System.out.println(det(id));  // 120
+    }
+    }
+
+/**
+ * Class for computing the determinant using Laplace expansion.
+ *
+ * ------------------ Complexity Analysis ------------------
+ * Time Complexity: O(n!)
+ *   - At each step, the recursive function is called n times, and each call
+ *     builds an (n-1)x(n-1) minor matrix.
+ *   - Recurrence relation: T(n) = n * T(n-1) + O(n^2)
+ *   - Expanding this yields T(n) = O(n!) (due to the number of possible permutations).
+ *
+ * Space Complexity: O(n^3)
+ *   - The recursion depth (call stack) is O(n).
+ *   - However, at each step new (n-1)x(n-1) minor matrices are allocated in memory.
+ *   - The total memory occupied by these matrices is:
+ *     n^2 + (n-1)^2 + ... + 1^2 = O(n^3)
+ * --------------------------------------------------
+ */
